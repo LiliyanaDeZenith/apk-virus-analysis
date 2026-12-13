@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>APK Sentinel: Analisis Virus APK</title>
+<meta name="claude:search" content="Penganalisis APK Android yang berjalan di browser. Pengguna menjatuhkan berkas APK lalu melihat hash, izin berbahaya, indikator kode DEX, URL tertanam, skor risiko, dan hasil VirusTotal lewat API key gratis. Tampilan krem hangat dengan aksen terakota dan judul serif ala Claude. Dikenal juga sebagai APK virus scanner atau pemindai malware APK.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#faf9f5;--cd:#fff;--tx:#141413;--mu:#6b6a65;--ln:#e8e6dc;--ac:#c6613f;--sf:#f0eee6;--ok:#3f7d4e;--wn:#a86d0c;--bd:#b9402f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#262624;--cd:#30302e;--tx:#faf9f5;--mu:#a8a69c;--ln:#454440;--ac:#d97757;--sf:#232321;--ok:#7bbf8a;--wn:#e0b04f;--bd:#e8806d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#262624;--cd:#30302e;--tx:#faf9f5;--mu:#a8a69c;--ln:#454440;--ac:#d97757;--sf:#232321;--ok:#7bbf8a;--wn:#e0b04f;--bd:#e8806d;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:820px;margin:0 auto;padding:18px 16px 56px}
+h1,h2,h3{font-family:Georgia,"Iowan Old Style","Times New Roman",serif;font-weight:500;margin:0 0 6px}
+h1{font-size:30px}h2{font-size:22px}h3{font-size:18px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.lg{color:var(--ac);margin-right:8px}
+.m{color:var(--mu);font-size:13px;margin:4px 0}
+.c{background:var(--cd);border:1px solid var(--ln);border-radius:14px;padding:16px;margin:14px 0}
+#dz{border:2px dashed var(--ln);text-align:center;padding:30px 16px;cursor:pointer}
+#dz.o{border-color:var(--ac);background:var(--sf)}
+button,.b{font:inherit;border:0;border-radius:9px;padding:9px 14px;background:var(--ac);color:#fff;cursor:pointer;text-decoration:none;display:inline-block;margin:3px 3px 3px 0}
+button.g,.b.g{background:var(--sf);color:var(--tx);border:1px solid var(--ln)}
+input{font:inherit;width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);margin-bottom:6px}
+.row{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.ring{width:108px;height:108px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--ln) 0);display:grid;place-items:center}
+.ring i{width:82px;height:82px;border-radius:50%;background:var(--cd);display:grid;place-items:center;font:500 28px Georgia,serif}
+.gr{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:8px;word-break:break-all}
+.vt{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;text-align:center;margin:10px 0}
+.k{display:flex;gap:10px;font:12px ui-monospace,Menlo,monospace;word-break:break-all;padding:6px 0;border-bottom:1px solid var(--ln);cursor:pointer}
+.k b{min-width:60px}
+.t{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;background:var(--sf);border:1px solid var(--ln);margin:3px 4px 3px 0;word-break:break-all}
+.t.l2{border-color:var(--wn);color:var(--wn)}.t.l3,.t.l4{border-color:var(--bd);color:var(--bd)}
+.fx{padding:5px 10px;border-left:3px solid var(--ln);margin:6px 0}
+.fx.l1{border-left-color:var(--mu)}.fx.l2{border-left-color:var(--wn)}.fx.l3,.fx.l4{border-left-color:var(--bd)}
+summary{cursor:pointer;font-weight:500}
+a{color:var(--ac)}
+</style>
+</head>
+<body>
+<div class="w">
+<div class="top"><div><h1><span class="lg">✺</span>APK Sentinel</h1><p class="m">Pemindai APK Android di browser: statis, privat, dengan pencarian VirusTotal.</p></div><button class="g" id="th">Tema</button></div>
+<div class="c" id="dz"><h2>Jatuhkan berkas APK di sini</h2><p class="m">atau ketuk untuk memilih berkas. Analisis berjalan lokal; berkas tidak diunggah kecuali Anda memintanya.</p><input type="file" id="fi" hidden><p class="m" id="pg"></p></div>
+<div id="out"></div><div id="hs"></div>
+<p class="m">Analisis statis bersifat heuristik dan tidak menggantikan antivirus. Hasil VirusTotal lebih otoritatif.</p>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const ld=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const pg=async t=>{$('#pg').textContent=t;await new Promise(r=>setTimeout(r,15))};
+const hx=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''),H=async(a,b)=>hx(await crypto.subtle.digest(a,b));
+const ent=u=>{const f=new Uint32Array(256);for(let i=0;i<u.length;i++)f[u[i]]++;let e=0;for(const c of f)if(c){const p=c/u.length;e-=p*Math.log2(p)}return e};
+const st=t=>{const e=$('#st');if(e){e.textContent=t;setTimeout(()=>e.textContent='',1800)}};
+const cp=t=>{const f=()=>{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()};navigator.clipboard?navigator.clipboard.writeText(t).catch(f):f();st('Tersalin')};
+const PM={SEND_SMS:[3,'kirim SMS tanpa sepengetahuan (tagihan premium)'],READ_SMS:[3,'baca SMS (OTP bisa dicuri)'],RECEIVE_SMS:[3,'mencegat SMS masuk'],RECEIVE_MMS:[2,'mencegat MMS'],READ_CONTACTS:[2,'baca kontak'],READ_CALL_LOG:[2,'baca riwayat panggilan'],CALL_PHONE:[2,'menelepon tanpa konfirmasi'],PROCESS_OUTGOING_CALLS:[2,'memantau panggilan keluar'],RECORD_AUDIO:[2,'merekam suara'],CAMERA:[1,'akses kamera'],ACCESS_FINE_LOCATION:[2,'lokasi presisi'],ACCESS_BACKGROUND_LOCATION:[3,'lokasi di latar belakang'],BIND_ACCESSIBILITY_SERVICE:[4,'layanan Aksesibilitas (sering disalahgunakan trojan perbankan)'],SYSTEM_ALERT_WINDOW:[3,'overlay di atas aplikasi lain (phishing)'],REQUEST_INSTALL_PACKAGES:[3,'memasang APK lain (dropper)'],BIND_DEVICE_ADMIN:[4,'admin perangkat (sulit dihapus)'],MANAGE_EXTERNAL_STORAGE:[3,'akses ke semua berkas'],BIND_NOTIFICATION_LISTENER_SERVICE:[3,'membaca semua notifikasi'],READ_PHONE_STATE:[1,'baca IMEI dan status telepon'],GET_ACCOUNTS:[2,'baca akun di perangkat'],DISABLE_KEYGUARD:[2,'menonaktifkan kunci layar'],WRITE_SETTINGS:[1,'ubah pengaturan sistem'],REQUEST_DELETE_PACKAGES:[2,'menghapus aplikasi lain'],QUERY_ALL_PACKAGES:[1,'melihat semua aplikasi terpasang'],RECEIVE_BOOT_COMPLETED:[1,'jalan otomatis saat boot'],READ_EXTERNAL_STORAGE:[1,'baca penyimpanan'],WRITE_EXTERNAL_STORAGE:[1,'tulis penyimpanan'],BIND_VPN_SERVICE:[2,'membuat VPN (bisa menyadap lalu lintas)']};
+const IND=[
+[/DexClassLoader/,2,'Memuat kode secara dinamis (DexClassLoader).'],
+[/\x04exec\0|ProcessBuilder/,1,'Menjalankan perintah shell (exec atau ProcessBuilder).'],
+[/\/system\/(?:x?bin)\/su|Superuser\.apk|com\.topjohnwu\.magisk/,3,'Memeriksa atau memakai akses root.'],
+[/sendTextMessage|sendMultipartTextMessage/,3,'Mengirim SMS lewat kode.'],
+[/abortBroadcast/,2,'Memblokir broadcast (teknik mencegat SMS).'],
+[/getDeviceId|getSubscriberId|getLine1Number|getSimSerialNumber/,2,'Mengambil IMEI, IMSI, atau nomor telepon.'],
+[/wipeData|lockNow|Landroid\/app\/admin\/DevicePolicyManager;/,2,'Memakai fungsi admin perangkat.'],
+[/Landroid\/accessibilityservice\/AccessibilityService;/,2,'Mengimplementasikan layanan Aksesibilitas.'],
+[/MediaProjection|createScreenCaptureIntent/,2,'Merekam atau menangkap layar.'],
+[/api\.telegram\.org|discord(?:app)?\.com\/api\/webhooks|pastebin\.com|ngrok|duckdns|no-ip\.(?:org|com)/i,3,'Terhubung ke kanal C2 atau eksfiltrasi umum (Telegram, Discord, Pastebin, ngrok).'],
+[/chmod 7[0-7][0-7]/,2,'Mengubah berkas menjadi dapat dieksekusi (chmod).'],
+[/Ljavax\/crypto\/Cipher;/,1,'Memakai kriptografi (bisa mengenkripsi muatan atau berkas korban).'],
+[/addJavascriptInterface/,1,'WebView dengan jembatan JavaScript.'],
+[/getInstalledPackages|getInstalledApplications/,1,'Memeriksa daftar aplikasi terpasang.'],
+[/frida|xposed|goldfish|ro\.kernel\.qemu|isDebuggerConnected/i,1,'Teknik anti-analisis (deteksi emulator, debugger, atau hook).']];
+const OK=/(schemas\.android|android\.com|google|gstatic|w3\.org|apache\.org|xmlpull|github|firebase|facebook|example\.com|mozilla|doubleclick|youtube|sentry|unity3d|appsflyer|adjust\.com|branch\.io|crashlytics|opensource|microsoft)/i;
+function axml(b){const d=new DataView(b),u=new Uint8Array(b),S=[],E=[];let p=8;
+while(p+8<=b.byteLength){const t=d.getUint16(p,!0),z=d.getUint32(p+4,!0);
+if(t==1){const n=d.getUint32(p+8,!0),u8=d.getUint32(p+16,!0)&256,ss=d.getUint32(p+20,!0);
+for(let i=0;i<n;i++){let o=p+ss+d.getUint32(p+28+i*4,!0),s;
+if(u8){if(u[o++]&128)o++;let l=u[o++];if(l&128)l=(l&127)<<8|u[o++];s=new TextDecoder().decode(u.subarray(o,o+l))}
+else{let l=d.getUint16(o,!0);o+=2;if(l&32768){l=(l&32767)<<16|d.getUint16(o,!0);o+=2}s=new TextDecoder('utf-16le').decode(u.subarray(o,o+l*2))}
+S.push(s)}}
+else if(t==258){const a={},c=d.getUint16(p+28,!0);
+for(let i=0;i<c;i++){const o=p+36+i*20,y=u[o+15],v=d.getUint32(o+16,!0);a[S[d.getUint32(o+4,!0)]]=y==3?S[v]:y==18?v!=0:y==16||y==17?v|0:v}
+E.push([S[d.getUint32(p+20,!0)],a])}
+if(z<8)break;p+=z}
+return E}
+let F,R,cf=0;
+async function run(f){
+F=f;$('#out').innerHTML='';
+try{
+if(!window.JSZip)throw new Error('Pustaka ZIP gagal dimuat. Periksa koneksi lalu muat ulang.');
+await pg('Menghitung hash…');
+const buf=await f.arrayBuffer(),[s256,s1,s512]=await Promise.all(['SHA-256','SHA-1','SHA-512'].map(a=>H(a,buf)));
+await pg('Membuka arsip…');
+const z=await JSZip.loadAsync(buf),N=Object.keys(z.files).filter(n=>!z.files[n].dir),mf=z.file('AndroidManifest.xml');
+if(!mf)throw new Error('AndroidManifest.xml tidak ada, jadi ini bukan APK yang valid.');
+await pg('Membaca manifest…');
+const M={perms:[],comps:[]};let cur;
+for(const[n,a]of axml(await mf.async('arraybuffer'))){
+if(n=='manifest'){M.pkg=a.package;M.vn=a.versionName;M.vc=a.versionCode}
+else if(n=='uses-sdk'){M.min=a.minSdkVersion;M.tgt=a.targetSdkVersion}
+else if(/^uses-permission/.test(n)&&a.name)M.perms.push(a.name)
+else if(n=='application')M.app=a
+else if(/^(activity|service|receiver|provider|activity-alias)$/.test(n)){cur={k:n,n:a.name||'?',x:a.exported,f:0};M.comps.push(cur);if(/\.BIND_/.test(a.permission||''))M.perms.push(a.permission)}
+else if(n=='intent-filter'&&cur)cur.f=1}
+const ap=M.app||{},pm=[...new Set(M.perms)],ex=M.comps.filter(c=>c.x===true||(c.x===undefined&&c.f&&c.k!='provider'));
+const dp=pm.map(p=>{const k=p.split('.').pop(),x=PM[k];return x&&[x[0],k,x[1]]}).filter(Boolean).sort((a,b)=>b[0]-a[0]);
+let sc=0;const fd=[],add=(w,t)=>{sc+=w;fd.push([w,t])};
+sc+=Math.min(24,dp.reduce((a,x)=>a+x[0],0));
+dp.filter(x=>x[0]>=3).forEach(x=>fd.push([x[0],`Izin ${x[1]}: ${x[2]}`]));
+if(ap.debuggable===true)add(3,'Aplikasi bertanda debuggable (tidak lazim untuk rilis).');
+if(ap.usesCleartextTraffic===true)add(1,'Mengizinkan lalu lintas HTTP tanpa enkripsi.');
+if(M.tgt&&M.tgt<23)add(2,`Target SDK ${M.tgt} sudah lawas, izin runtime Android 6+ bisa terlewati.`);
+if(ex.length>8)add(1,`${ex.length} komponen terekspos (exported), permukaan serangan luas.`);
+const sg=N.filter(n=>/^META-INF\/[^/]+\.(RSA|DSA|EC)$/i.test(n)),b8=new Uint8Array(buf),dv=new DataView(buf);let v2=false;
+for(let i=b8.length-22;i>=Math.max(0,b8.length-65600);i--)if(dv.getUint32(i,true)==0x06054b50){const o=dv.getUint32(i+16,true);v2=o>=16&&new TextDecoder().decode(b8.subarray(o-16,o))=='APK Sig Block 42';break}
+let cs=[];if(sg[0])cs=[...new Set(new TextDecoder('latin1').decode(await z.file(sg[0]).async('uint8array')).match(/[\x20-\x7e]{5,}/g)||[])].slice(0,8);
+if(!sg.length&&!v2)add(4,'APK tidak bertanda tangan.');else if(cs.some(s=>/Android Debug/i.test(s)))add(2,'Ditandatangani sertifikat debug Android.');
+const pk=N.filter(n=>/lib(jiagu|dexhelper|secexe|secmain|protectclass|shella|mobisec|nqshield|apkprotect|ijiami|kdpdata)/i.test(n));
+if(pk.length)add(3,`Packer terdeteksi (${pk.map(x=>x.split('/').pop()).join(', ')}), kode asli disembunyikan.`);
+const pay=N.filter(n=>/^(assets|res\/raw)\/.*\.(apk|dex|jar|enc|payload)$/i.test(n));
+if(pay.length)add(3,`Berkas kode tersembunyi di assets: ${pay.slice(0,3).join(', ')}`);
+await pg('Memindai kode DEX…');
+const dex=N.filter(n=>/^classes\d*\.dex$/.test(n));let txt='',en=0;
+for(const n of dex){const u=await z.file(n).async('uint8array');if(!en)en=ent(u.subarray(0,4e6));txt+=new TextDecoder('latin1').decode(u)+'\n'}
+if(en>7.2)add(2,`Entropi DEX tinggi (${en.toFixed(2)}), kemungkinan terenkripsi atau dipack.`);
+const hit=IND.filter(x=>x[0].test(txt));
+sc+=Math.min(16,hit.reduce((a,x)=>a+x[1],0));hit.forEach(x=>fd.push([x[1],x[2]]));
+const U=[...new Set(txt.match(/https?:\/\/(?:[a-z0-9\-]+\.)+[a-z0-9\-]+(?::\d+)?(?:\/[\w\-.~%&=?#+@\/:]*)?/gi)||[])].filter(u=>!OK.test(u)),isip=u=>/^https?:\/\/\d+\.\d+\.\d+\.\d+/.test(u),ips=U.filter(isip);
+if(ips.length)add(2,`${ips.length} URL memakai alamat IP langsung (pola server C2).`);
+fd.sort((a,b)=>b[0]-a[0]);
+const pct=Math.min(100,Math.round(sc*2.5)),lv=sc<10?['Rendah','--ok','Tidak ada sinyal berbahaya yang kuat.']:sc<20?['Sedang','--wn','Ada sinyal yang perlu diperiksa sebelum dipasang.']:sc<32?['Tinggi','--bd','Banyak sinyal berisiko. Jangan pasang sebelum diverifikasi.']:['Kritis','--bd','Pola menyerupai malware. Hindari memasangnya.'];
+const kv=(k,v)=>`<div><span class="m">${k}</span><br><b>${esc(v??'-')}</b></div>`,tg=(w,t)=>`<span class="t l${w}">${esc(t)}</span>`;
+const nl=N.filter(n=>/^lib\/.+\.so$/.test(n)).length,abi=[...new Set(N.filter(n=>/^lib\/[^/]+\/.+\.so$/.test(n)).map(n=>n.split('/')[1]))];
+const rep=`APK Sentinel: ${f.name}\nSHA-256: ${s256}\nPaket: ${M.pkg} ${M.vn||''}\nRisiko: ${lv[0]} (skor ${sc})\n`+fd.map(x=>'- '+x[1]).join('\n');
+R={s256};
+$('#out').innerHTML=`<div class="c"><div class="row"><div class="ring" style="--p:${pct};--c:var(${lv[1]})"><i>${sc}</i></div><div><h2>Risiko ${lv[0]}</h2><p class="m">${lv[2]} Skor heuristik ${pct}%, bukan vonis pasti.</p><button id="cr">Salin laporan</button><span class="m" id="st"></span></div></div></div>
+<div class="c"><h3>Info aplikasi</h3><div class="gr">${kv('Berkas',f.name)}${kv('Ukuran',(f.size/1048576).toFixed(2)+' MB')}${kv('Paket',M.pkg)}${kv('Versi',(M.vn||'-')+' ('+(M.vc??'-')+')')}${kv('SDK min / target',(M.min??'?')+' / '+(M.tgt??'?'))}${kv('DEX / lib native',dex.length+' / '+nl)}${kv('ABI',abi.join(', ')||'-')}${kv('Tanda tangan',(sg.length?'v1 ':'')+(v2?'v2+':'')||'tidak ada')}${kv('Sertifikat',cs.slice(0,4).join(' | ')||'-')}</div></div>
+<div class="c"><h3>Hash</h3>${[['SHA-256',s256],['SHA-1',s1],['SHA-512',s512]].map(([k,v])=>`<div class="k" data-c="${v}"><b>${k}</b><span>${v}</span></div>`).join('')}<p class="m">Ketuk hash untuk menyalin.</p></div>
+<div class="c"><h3>VirusTotal</h3><p class="m">Masukkan API key gratis dari virustotal.com (batas 4 permintaan per menit). Key hanya disimpan di browser Anda.</p><input id="key" type="password" placeholder="API key VirusTotal" value="${esc(ld('vk')||'')}"><button id="vs">Cari hash</button><button class="g" id="up">Unggah dan pindai (maks 32 MB)</button><a class="b g" target="_blank" rel="noopener" href="https://www.virustotal.com/gui/file/${s256}">Buka di VirusTotal</a><div id="vr" class="m"></div></div>
+<div class="c"><h3>Temuan (${fd.length})</h3>${fd.map(([w,t])=>`<p class="fx l${Math.min(w,4)}">${esc(t)}</p>`).join('')||'<p class="m">Tidak ada temuan.</p>'}</div>
+<div class="c"><h3>Izin (${pm.length})</h3>${pm.map(p=>{const k=p.split('.').pop();return tg(PM[k]?PM[k][0]:0,k)}).join('')||'<p class="m">Tidak ada.</p>'}</div>
+<div class="c"><details><summary>Komponen terekspos (${ex.length} dari ${M.comps.length})</summary>${ex.slice(0,50).map(c=>tg(1,c.k+': '+c.n)).join('')}</details></div>
+<div class="c"><details><summary>URL tertanam (${U.length})${ips.length?', IP langsung: '+ips.length:''}</summary>${U.slice(0,60).map(u=>tg(isip(u)?3:0,u)).join('')}</details></div>
+<div class="c"><details><summary>Isi arsip (${N.length} berkas)</summary>${N.slice(0,80).map(n=>tg(0,n)).join('')}${N.length>80?'<p class="m">dan lainnya…</p>':''}</details></div>`;
+$('#cr').onclick=()=>cp(rep);$('#vs').onclick=lookup;$('#up').onclick=upl;
+const h=(ld('aps')||[]).filter(x=>x.h!=s256);h.unshift({n:f.name,h:s256,s:sc,t:Date.now()});sv('aps',h.slice(0,8));hist();
+}catch(e){$('#out').innerHTML=`<div class="c"><b>Gagal menganalisis.</b><p class="m">${esc(e.message||e)}</p></div>`}
+await pg('')}
+async function vt(p,o={}){
+const k=$('#key').value.trim();if(!k)throw new Error('Isi API key VirusTotal dulu.');sv('vk',k);
+let r;try{r=await fetch('https://www.virustotal.com/api/v3/'+p,{...o,headers:{'x-apikey':k}})}catch(e){throw new Error('Permintaan ke VirusTotal tidak terkirim. Halaman yang di-host membatasi koneksi keluar. Jalankan berkas HTML ini secara lokal atau di hosting sendiri, atau pakai tombol Buka di VirusTotal.')}
+if(r.status==404)return null;
+if(!r.ok)throw new Error('VirusTotal membalas '+r.status+(r.status==429?' (batas permintaan gratis tercapai)':r.status==401||r.status==403?' (API key ditolak)':''));
+return r.json()}
+async function lookup(){
+const o=$('#vr');o.textContent='Mencari…';
+try{const j=await vt('files/'+R.s256);
+if(!j){o.textContent='File ini belum pernah dianalisis di VirusTotal. Pakai tombol Unggah dan pindai untuk mengirimnya.';return}
+const a=j.data.attributes,s=a.last_analysis_stats,tot=s.malicious+s.suspicious+s.harmless+s.undetected,bad=Object.entries(a.last_analysis_results||{}).filter(([,x])=>x.category=='malicious'||x.category=='suspicious'),tl=a.popular_threat_classification&&a.popular_threat_classification.suggested_threat_label;
+o.innerHTML=`<div class="vt">${[['Berbahaya',s.malicious,'--bd'],['Curiga',s.suspicious,'--wn'],['Aman',s.harmless,'--ok'],['Tak terdeteksi',s.undetected,'--mu']].map(([k,v,c])=>`<div class="c" style="margin:0"><b style="font-size:24px;color:var(${c})">${v}</b><br>${k}</div>`).join('')}</div><p><b>${s.malicious+s.suspicious} dari ${tot}</b> mesin menandai berkas ini.${tl?' Label ancaman: <b>'+esc(tl)+'</b>.':''} Analisis terakhir: ${a.last_analysis_date?new Date(a.last_analysis_date*1e3).toLocaleString('id-ID'):'-'}</p>${bad.slice(0,24).map(([e,x])=>`<span class="t l3">${esc(e)}: ${esc(x.result||x.category)}</span>`).join('')}`}
+catch(e){o.textContent='Gagal: '+e.message}}
+async function upl(){
+const b=$('#up'),o=$('#vr');
+if(F.size>32*1048576){o.textContent='Berkas lebih dari 32 MB. Unggah lewat situs VirusTotal.';return}
+if(!cf){cf=1;b.textContent='Klik lagi: berkas akan dibagikan ke VirusTotal';return}
+cf=0;b.textContent='Unggah dan pindai (maks 32 MB)';
+try{o.textContent='Mengunggah…';const fm=new FormData();fm.append('file',F);
+const id=(await vt('files',{method:'POST',body:fm})).data.id;
+for(let i=1;i<=12;i++){o.textContent='Menunggu hasil analisis ('+i+' dari 12)…';await new Promise(r=>setTimeout(r,15000));const x=await vt('analyses/'+id);if(x.data.attributes.status=='completed')return lookup()}
+o.textContent='Hasil belum siap. Coba Cari hash lagi beberapa menit lagi.'}
+catch(e){o.textContent='Gagal: '+e.message}}
+function hist(){const h=ld('aps')||[];$('#hs').innerHTML=h.length?`<div class="c"><h3>Riwayat</h3>${h.map(x=>`<p class="m"><b>${esc(x.n)}</b>, skor ${esc(x.s)}, ${new Date(x.t).toLocaleDateString('id-ID')} <a href="https://www.virustotal.com/gui/file/${esc(x.h)}" target="_blank" rel="noopener">VirusTotal</a></p>`).join('')}<button class="g" id="hc">Hapus riwayat</button></div>`:'';const b=$('#hc');if(b)b.onclick=()=>{sv('aps',[]);hist()}}
+const dz=$('#dz'),fi=$('#fi');
+dz.onclick=()=>fi.click();fi.onchange=()=>fi.files[0]&&run(fi.files[0]);
+dz.ondragover=e=>{e.preventDefault();dz.classList.add('o')};dz.ondragleave=()=>dz.classList.remove('o');
+dz.ondrop=e=>{e.preventDefault();dz.classList.remove('o');e.dataTransfer.files[0]&&run(e.dataTransfer.files[0])};
+$('#out').onclick=e=>{const k=e.target.closest('[data-c]');k&&cp(k.dataset.c)};
+$('#th').onclick=()=>{const r=document.documentElement,d=(r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))=='dark';r.dataset.theme=d?'light':'dark'};
+hist();
+</script>
+</body>
+</html>
